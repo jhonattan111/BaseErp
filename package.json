@@ -1,0 +1,19 @@
+{
+  "name": "baseerp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Showroom de modelos de acesso para um ERP multi-tenant",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @baseerp/api",
+    "build": "npm run build --workspace @baseerp/api",
+    "db:reset": "npm run db:reset --workspace @baseerp/api",
+    "test": "npm run test --workspace @baseerp/api"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
