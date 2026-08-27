@@ -1,0 +1,62 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Auditoria</h1>
+      <p class="page__lead">
+        Toda tentativa negada tambem entra aqui &mdash; e o registro de negativas que costuma explicar um
+        chamado de suporte antes mesmo de alguem abrir a tela de acessos.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+
+  <div class="toolbar">
+    <button fd-button [fdType]="outcome() === '' ? 'emphasized' : 'transparent'" (click)="filter('')">Tudo</button>
+    <button fd-button [fdType]="outcome() === 'allowed' ? 'emphasized' : 'transparent'" (click)="filter('allowed')">
+      Permitidas
+    </button>
+    <button fd-button [fdType]="outcome() === 'denied' ? 'emphasized' : 'transparent'" (click)="filter('denied')">
+      Negadas
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Quando</th>
+          <th>Quem</th>
+          <th>Acao</th>
+          <th>Permissao</th>
+          <th>Escopo</th>
+          <th>Resultado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries(); track entry.id) {
+          <tr>
+            <td class="muted">{{ dateTime(entry.createdAt) }}</td>
+            <td>{{ entry.actorEmail ?? '-' }}</td>
+            <td><code>{{ entry.action }}</code></td>
+            <td class="muted">{{ entry.permission ?? '-' }}</td>
+            <td class="muted">{{ entry.scopeLevel ?? '-' }}</td>
+            <td>
+              <span
+                class="chip"
+                [class.chip--allow]="entry.outcome === 'allowed'"
+                [class.chip--deny]="entry.outcome === 'denied'"
+              >
+                {{ entry.outcome === 'allowed' ? 'permitida' : 'negada' }}
+              </span>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">{{ loading() ? 'Carregando...' : 'Nenhum registro.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

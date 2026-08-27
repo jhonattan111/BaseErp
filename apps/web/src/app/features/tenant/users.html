@@ -1,0 +1,148 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Usuarios</h1>
+      <p class="page__lead">
+        A lista ja vem filtrada pelo motor de permissoes: voce ve os usuarios cujas concessoes caem dentro do
+        seu alcance, mais os que ainda nao receberam nenhuma.
+      </p>
+    </div>
+    <button *appCan="'access.users.create'" fd-button fdType="emphasized" glyph="add"
+            (click)="creating.set(!creating())">
+      Novo usuario
+    </button>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+  @if (notice()) {
+    <fd-message-strip type="success" [dismissible]="true">{{ notice() }}</fd-message-strip>
+  }
+
+  @if (creating()) {
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Novo usuario</h2>
+      <div class="form-grid">
+        <div fd-form-item>
+          <label fd-form-label>Nome</label>
+          <input fd-form-control [ngModel]="newUser().name" (ngModelChange)="patchUser({ name: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>E-mail</label>
+          <input fd-form-control type="email" [ngModel]="newUser().email"
+                 (ngModelChange)="patchUser({ email: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Senha inicial</label>
+          <input fd-form-control type="password" [ngModel]="newUser().password"
+                 (ngModelChange)="patchUser({ password: $event })" />
+        </div>
+      </div>
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button fd-button fdType="emphasized" (click)="createUser()">Criar</button>
+        <button fd-button fdType="transparent" (click)="creating.set(false)">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  @if (grantingFor(); as target) {
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Conceder acesso a {{ target.name }}</h2>
+      <p class="page__lead">
+        A API valida tres coisas antes de gravar: se voce alcanca o escopo, se o nivel nao ultrapassa o seu, e
+        se voce possui todas as permissoes que a role carrega.
+      </p>
+      <div class="form-grid">
+        <div fd-form-item>
+          <label fd-form-label>Role</label>
+          <fd-select [value]="grant().roleId" (valueChange)="patchGrant({ roleId: $event })">
+            @for (role of roles(); track role.id) {
+              <li fd-option [value]="role.id">{{ role.name }} ({{ role.maxLevelLabel }})</li>
+            }
+          </fd-select>
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Nivel</label>
+          <fd-select [value]="grant().level" (valueChange)="patchGrant({ level: $event, scopeId: '' })">
+            <li fd-option value="tenant">Tenant</li>
+            <li fd-option value="account">Conta</li>
+            <li fd-option value="company">Empresa</li>
+          </fd-select>
+        </div>
+        @if (grant().level !== 'tenant') {
+          <div fd-form-item>
+            <label fd-form-label>{{ grant().level === 'account' ? 'Conta' : 'Empresa' }}</label>
+            <fd-select [value]="grant().scopeId" (valueChange)="patchGrant({ scopeId: $event })">
+              @for (option of scopeOptions(); track option.id) {
+                <li fd-option [value]="option.id">{{ option.name }}</li>
+              }
+            </fd-select>
+          </div>
+        }
+      </div>
+
+      @if (selectedRole(); as role) {
+        <p class="muted" style="margin-block-start: 0.5rem">
+          Esta role carrega:
+          @for (permission of role.permissions; track permission) {
+            <span class="chip" [class.chip--deny]="permission.startsWith('!')">{{ permission }}</span>
+          }
+        </p>
+      }
+
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button fd-button fdType="emphasized" (click)="saveGrant()">Conceder</button>
+        <button fd-button fdType="transparent" (click)="grantingFor.set(null)">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Situacao</th>
+          <th>Ultimo acesso</th>
+          <th>Concessoes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td>
+              <div>{{ user.name }}</div>
+              <div class="muted" style="font-size: 0.75rem">{{ user.email }}</div>
+            </td>
+            <td><span class="chip">{{ statusLabel(user.status) }}</span></td>
+            <td class="muted">{{ dateTime(user.lastLoginAt) }}</td>
+            <td>
+              @for (grant of user.grants; track grant.id) {
+                <span class="chip chip--info" [title]="'Escopo: ' + (grant.scopeName ?? 'todo o tenant')">
+                  {{ grant.roleName }} &middot; {{ grant.levelLabel }}
+                  @if (grant.scopeName) {
+                    &middot; {{ grant.scopeName }}
+                  }
+                  <button *appCan="'access.grants.delete'" fd-button fdType="transparent" glyph="decline"
+                          title="Revogar" (click)="revokeGrant(grant.id)"></button>
+                </span>
+              } @empty {
+                <span class="muted">sem acesso a nada ainda</span>
+              }
+            </td>
+            <td>
+              <button *appCan="'access.grants.create'" fd-button fdType="transparent" glyph="add"
+                      title="Conceder acesso" (click)="openGrant(user)"></button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">{{ loading() ? 'Carregando...' : 'Nenhum usuario no seu alcance.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

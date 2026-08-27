@@ -1,0 +1,67 @@
+<div class="login">
+  <form class="login__form" (ngSubmit)="submit()">
+    <div class="login__brand">
+      <span class="login__mark">B</span>
+      <div>
+        <h1 fd-title [headerSize]="4" style="margin: 0">BaseERP</h1>
+        <p class="login__hint">
+          {{ isPlatform ? 'Painel da plataforma' : 'Tenant ' + (host.slug ?? '') }}
+        </p>
+      </div>
+    </div>
+
+    @if (isPlatform) {
+      <fd-message-strip type="information" [dismissible]="false">
+        Voce esta no plano de controle. Para entrar como cliente, use um subdominio
+        (ex.: <strong>acme.localhost:4200</strong>).
+      </fd-message-strip>
+    } @else {
+      <fd-message-strip type="information" [dismissible]="false">
+        Autenticando no tenant <strong>{{ host.slug }}</strong>. Um usuario de outro tenant nao entra aqui.
+      </fd-message-strip>
+    }
+
+    @if (error()) {
+      <fd-message-strip type="error" [dismissible]="false">{{ error() }}</fd-message-strip>
+    }
+
+    <div fd-form-item>
+      <label fd-form-label for="email">E-mail</label>
+      <input fd-form-control id="email" type="email" name="email" autocomplete="username"
+             [ngModel]="email()" (ngModelChange)="email.set($event)" required />
+    </div>
+
+    <div fd-form-item>
+      <label fd-form-label for="password">Senha</label>
+      <input fd-form-control id="password" type="password" name="password" autocomplete="current-password"
+             [ngModel]="password()" (ngModelChange)="password.set($event)" required />
+    </div>
+
+    <button fd-button fdType="emphasized" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+
+  <aside class="login__aside">
+    <h2 fd-title [headerSize]="5">Contas de demonstracao</h2>
+    <p class="login__hint" style="margin-block: 0.25rem 1rem">
+      Cada uma enxerga uma fatia diferente do sistema. Entre com duas delas e compare o menu.
+    </p>
+
+    <div class="demo">
+      @for (account of demoAccounts; track account.email) {
+        <div class="demo__row">
+          <div>
+            <div class="demo__email">{{ account.email }}</div>
+            <div class="demo__meta">
+              <span class="demo__level">{{ account.level }}</span>{{ account.note }}
+            </div>
+          </div>
+          <button fd-button fdType="transparent" type="button" (click)="useDemo(account)" [disabled]="busy()">
+            Entrar
+          </button>
+        </div>
+      }
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,103 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+  overflow: hidden;
+}
+
+.shell__mark {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--sapButton_Emphasized_Background, #0070f2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.shell__context {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.shell__context-label {
+  color: var(--sapContent_LabelColor);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* O "por que voce ve esta empresa" fica visivel o tempo todo, nao escondido. */
+.shell__reach {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--sapInformativeBackground, #ebf5ff);
+  color: var(--sapInformativeTextColor, #0070f2);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.shell__user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shell__user-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.shell__user-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.shell__user-level {
+  font-size: 0.6875rem;
+  color: var(--sapContent_LabelColor);
+}
+
+.shell__body {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.shell__nav {
+  flex: 0 0 15rem;
+  border-inline-end: 1px solid var(--sapGroup_ContentBorderColor);
+  overflow-y: auto;
+}
+
+.shell__main {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: var(--sapBackgroundColor);
+}
+
+.shell__notice {
+  margin-block-end: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .shell__nav {
+    flex-basis: 3.5rem;
+  }
+  .shell__reach {
+    display: none;
+  }
+}
+
+/* O painel da plataforma usa outra cor de marca: dificulta confundir os planos. */
+.shell__mark--platform {
+  background: var(--sapIndicationColor_8, #7858ff);
+}

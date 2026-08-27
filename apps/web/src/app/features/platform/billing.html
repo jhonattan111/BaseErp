@@ -1,0 +1,81 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Cobranca</h1>
+      <p class="page__lead">
+        A regua de inadimplencia e o ponto em que cobranca encosta em controle de acesso: passado o periodo de
+        tolerancia, o tenant vira <code>suspended</code> e o subdominio dele para de responder.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+  @if (notice()) {
+    <fd-message-strip type="information" [dismissible]="true">{{ notice() }}</fd-message-strip>
+  }
+
+  <section class="cards">
+    @for (bucket of data()?.summary ?? []; track bucket.status) {
+      <div class="card">
+        <div class="kpi__label">{{ statusLabel(bucket.status) }}</div>
+        <div class="kpi__value">{{ money(bucket.amount) }}</div>
+        <div class="kpi__hint">{{ bucket.quantity }} fatura(s)</div>
+      </div>
+    }
+  </section>
+
+  <section class="card" *appCan="'platform.billing.dunning'">
+    <h2 fd-title [headerSize]="5">Regua de cobranca</h2>
+    <div class="toolbar" style="margin-block-start: 0.75rem">
+      <div fd-form-item style="max-inline-size: 12rem">
+        <label fd-form-label>Tolerancia (dias)</label>
+        <input fd-form-control type="number" [ngModel]="graceDays()" (ngModelChange)="graceDays.set($event)" />
+      </div>
+      <button fd-button (click)="runDunning(true)">Simular</button>
+      <button fd-button fdType="negative" (click)="runDunning(false)">Executar</button>
+    </div>
+  </section>
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Tenant</th>
+          <th>Referencia</th>
+          <th class="num">Valor</th>
+          <th>Vencimento</th>
+          <th>Situacao</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (invoice of data()?.invoices ?? []; track invoice.id) {
+          <tr>
+            <td>{{ invoice.tenantName }} <span class="muted">({{ invoice.tenantSlug }})</span></td>
+            <td>{{ invoice.reference }}</td>
+            <td class="num">{{ money(invoice.amount) }}</td>
+            <td class="muted">{{ date(invoice.dueDate) }}</td>
+            <td>
+              <span class="chip" [class.chip--allow]="invoice.status === 'paid'"
+                    [class.chip--deny]="invoice.status === 'overdue'">
+                {{ statusLabel(invoice.status) }}
+              </span>
+            </td>
+            <td>
+              @if (invoice.status !== 'paid') {
+                <button *appCan="'platform.billing.update'" fd-button fdType="transparent"
+                        (click)="markPaid(invoice)">
+                  Marcar paga
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">{{ loading() ? 'Carregando...' : 'Nenhuma fatura emitida.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

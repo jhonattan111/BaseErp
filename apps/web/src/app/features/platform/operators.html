@@ -1,0 +1,70 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Operadores da plataforma</h1>
+      <p class="page__lead">
+        Todos atuam no nivel <strong>plataforma</strong>, que alcanca todos os tenants. Por isso a separacao de
+        poderes entre as roles importa mais aqui do que em qualquer outro lugar do sistema.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr><th>Operador</th><th>Situacao</th><th>Ultimo acesso</th><th>Roles</th></tr>
+      </thead>
+      <tbody>
+        @for (operator of operators(); track operator.id) {
+          <tr>
+            <td>
+              <div>{{ operator.name }}</div>
+              <div class="muted" style="font-size: 0.75rem">{{ operator.email }}</div>
+            </td>
+            <td><span class="chip">{{ statusLabel(operator.status) }}</span></td>
+            <td class="muted">{{ dateTime(operator.lastLoginAt) }}</td>
+            <td>
+              @for (role of operator.roles; track role.id) {
+                <span class="chip chip--info">{{ role.name }}</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="empty">{{ loading() ? 'Carregando...' : 'Nenhum operador.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <section class="card">
+    <h2 fd-title [headerSize]="5">Roles do plano de controle</h2>
+    <p class="page__lead">
+      Repare na role <strong>Operador</strong>: ela usa a negacao <code>!platform.operators.*</code> para poder
+      tudo, menos criar outros operadores.
+    </p>
+    <div class="table-wrap" style="margin-block-start: 0.75rem">
+      <table class="grid">
+        <thead>
+          <tr><th>Role</th><th>Descricao</th><th>Padroes</th></tr>
+        </thead>
+        <tbody>
+          @for (role of roles(); track role.id) {
+            <tr>
+              <td>{{ role.name }}</td>
+              <td class="muted">{{ role.description }}</td>
+              <td>
+                @for (permission of role.permissions; track permission) {
+                  <span class="chip" [class.chip--deny]="permission.startsWith('!')">{{ permission }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

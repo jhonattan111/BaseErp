@@ -1,0 +1,49 @@
+<fd-shellbar>
+  <fd-shellbar-branding>
+    <span class="shell__mark shell__mark--platform">B</span>
+    <fd-shellbar-title>BaseERP</fd-shellbar-title>
+    <fd-shellbar-subtitle>Plataforma</fd-shellbar-subtitle>
+  </fd-shellbar-branding>
+
+  <fd-shellbar-actions>
+    <div class="shell__user">
+      <fd-avatar [label]="initials()" size="s" [circle]="true" [colorAccent]="9"></fd-avatar>
+      <div class="shell__user-text">
+        <span class="shell__user-name">{{ user()?.name }}</span>
+        <span class="shell__user-level">Operador da plataforma</span>
+      </div>
+      <button fd-button fdType="transparent" glyph="log" title="Sair" (click)="logout()"></button>
+    </div>
+  </fd-shellbar-actions>
+</fd-shellbar>
+
+<div class="shell__body">
+  <fd-side-nav class="shell__nav">
+    <div fd-side-nav-main>
+      <ul fd-nested-list>
+        @for (item of nav(); track item.path) {
+          <li fd-nested-list-item>
+            <a
+              fd-nested-list-link
+              [routerLink]="item.path"
+              routerLinkActive
+              #active="routerLinkActive"
+              [selected]="active.isActive"
+            >
+              <span fd-nested-list-icon [glyph]="item.glyph"></span>
+              <span fd-nested-list-title>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </fd-side-nav>
+
+  <main class="shell__main">
+    <fd-message-strip type="information" [dismissible]="true" class="shell__notice">
+      Voce esta no <strong>plano de controle</strong>. Nenhuma rota daqui e servida por um subdominio de tenant,
+      e o token desta sessao nao autentica em nenhum cliente.
+    </fd-message-strip>
+    <router-outlet />
+  </main>
+</div>

@@ -1,0 +1,90 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Avisos no painel</h1>
+      <p class="page__lead">
+        Publicados aqui, aparecem no topo do painel do cliente. Sem tenant escolhido, o aviso e global &mdash;
+        e o unico dado do plano de controle que um usuario de tenant enxerga, e so leitura.
+      </p>
+    </div>
+    <button *appCan="'platform.announcements.create'" fd-button fdType="emphasized" glyph="add"
+            (click)="creating.set(!creating())">
+      Novo aviso
+    </button>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+  @if (notice()) {
+    <fd-message-strip type="success" [dismissible]="true">{{ notice() }}</fd-message-strip>
+  }
+
+  @if (creating()) {
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Novo aviso</h2>
+      <div class="form-grid">
+        <div fd-form-item>
+          <label fd-form-label>Destino</label>
+          <fd-select [value]="draft().tenantId" (valueChange)="patch({ tenantId: $event })">
+            <li fd-option value="">Todos os tenants</li>
+            @for (tenant of tenants(); track tenant.id) {
+              <li fd-option [value]="tenant.id">{{ tenant.name }}</li>
+            }
+          </fd-select>
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Severidade</label>
+          <fd-select [value]="draft().severity" (valueChange)="patch({ severity: $event })">
+            <li fd-option value="info">Informativo</li>
+            <li fd-option value="warning">Atencao</li>
+            <li fd-option value="critical">Critico</li>
+          </fd-select>
+        </div>
+        <div fd-form-item style="grid-column: span 2">
+          <label fd-form-label>Titulo</label>
+          <input fd-form-control [ngModel]="draft().title" (ngModelChange)="patch({ title: $event })" />
+        </div>
+        <div fd-form-item style="grid-column: 1 / -1">
+          <label fd-form-label>Texto</label>
+          <input fd-form-control [ngModel]="draft().body" (ngModelChange)="patch({ body: $event })" />
+        </div>
+      </div>
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button fd-button fdType="emphasized" (click)="create()">Publicar</button>
+        <button fd-button fdType="transparent" (click)="creating.set(false)">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr><th>Destino</th><th>Severidade</th><th>Titulo</th><th>Inicio</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (announcement of announcements(); track announcement.id) {
+          <tr>
+            <td>{{ announcement.tenantSlug ?? 'todos os tenants' }}</td>
+            <td>
+              <span class="chip" [class.chip--deny]="announcement.severity === 'critical'">
+                {{ announcement.severity }}
+              </span>
+            </td>
+            <td>
+              <div>{{ announcement.title }}</div>
+              <div class="muted" style="font-size: 0.75rem">{{ announcement.body }}</div>
+            </td>
+            <td class="muted">{{ date(announcement.startsAt) }}</td>
+            <td>
+              <button *appCan="'platform.announcements.delete'" fd-button fdType="transparent" glyph="delete"
+                      (click)="remove(announcement)"></button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">{{ loading() ? 'Carregando...' : 'Nenhum aviso publicado.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

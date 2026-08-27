@@ -20,7 +20,7 @@ permissões de ponta a ponta.
 | CRUD | **Repository genérico tipado** | `findById`, `insert`, `insertMany`, `paginate`, `upsert` |
 | Consulta pesada | **Kysely** sobre o conector | Query builder tipado e agnóstico de dialeto — joins, agregação, relatório |
 | Fronteira | **DTOs** | O modelo (`snake_case`, fiel ao banco) nunca vaza para a resposta |
-| Front-end | Angular + Fundamental NGX | *(em construção)* |
+| Front-end | **Angular 22 + Fundamental NGX** | Componentes SAP Fiori; o painel monta o menu a partir das permissões efetivas |
 
 ## Rodando
 
@@ -36,8 +36,14 @@ npm run db:reset
 npm run dev
 ```
 
-- Plano de plataforma: <http://localhost:3333>
-- Plano de tenant: <http://acme.localhost:3333> (os navegadores resolvem
+```bash
+npm run dev:web
+```
+
+- Painel da plataforma: <http://localhost:4200>
+- Painel do tenant: <http://acme.localhost:4200>
+- API — plano de plataforma: <http://localhost:3333>
+- API — plano de tenant: <http://acme.localhost:3333> (os navegadores resolvem
   `*.localhost` sozinhos, sem mexer no `hosts`)
 - Documentação da API: <http://localhost:3333/docs>
 - Catálogo de permissões: `GET /api/meta/permissions`
@@ -336,6 +342,18 @@ apps/api/src/
 `modules/index.ts` é a lista de módulos ativos: importar um controller é o que
 o registra, e o catálogo de permissões sai exatamente daí.
 
+```
+apps/web/src/app/
+  core/                    plano (subdomínio), sessão, interceptor, guards, DTOs
+    can.directive.ts       *appCan
+    session.store.ts       permissões efetivas em signals
+  features/
+    auth/                  login (com atalhos de demonstração) e acesso negado
+    tenant/                shell + telas do cliente
+    platform/              shell + telas da operação
+  shared/page.scss         estilos comuns das páginas
+```
+
 ## Adicionando um módulo
 
 ```ts
@@ -394,9 +412,61 @@ npm run build
 - **Refresh token com rotação.** Reapresentar um token já rotacionado revoga a
   sessão inteira — só acontece quando alguém copiou o token.
 
+## Front-end
+
+Um bundle só. Qual painel abre é decidido pelo endereço, exatamente como na API:
+`acme.localhost:4200` carrega a árvore de rotas do tenant, `localhost:4200`
+carrega a da plataforma (`core/plane.ts` espelha a regra do back-end).
+
+O `proxy.conf.json` do dev server encaminha `/api` com `changeOrigin: false` —
+o `Host` original chega intacto ao Fastify, que é quem resolve o tenant.
+
+### O menu não é uma lista fixa
+
+`GET /api/auth/me` devolve as permissões **efetivas** já resolvidas pelo motor
+para a empresa em contexto. O front só filtra:
+
+```ts
+readonly nav = computed(() =>
+  NAV.filter((item) => !item.permissions || this.store.canAny(...item.permissions)),
+);
+```
+
+Para trechos menores existe a diretiva `*appCan`:
+
+```html
+<button *appCan="'finance.settle'" fd-button glyph="accept">Dar baixa</button>
+```
+
+Esconder é cortesia com o usuário, não segurança — a rota continua protegida do
+lado de lá, e a negativa do back-end aparece na tela com o texto original.
+
+Trocar de empresa no seletor do topo recarrega as permissões: o menu pode mudar
+na sua frente. O seletor também mostra **por que** você alcança aquela empresa
+(`via Conta · Gestor de conta`).
+
+### Telas
+
+| Painel | Tela | O que demonstra |
+|---|---|---|
+| Tenant | Início | concessões do usuário, permissões efetivas, consolidado entre empresas |
+| Tenant | Financeiro | ações que aparecem/somem conforme a role; negação `!finance.settle` na prática |
+| Tenant | Usuários | conceder acesso e ver a guarda contra escalada recusar em tempo real |
+| Tenant | Roles | expande `finance.*` para mostrar o que o curinga cobre de fato |
+| Tenant | **Meus acessos** | o explicador: por que pôde/não pôde, e a matriz permissão × empresa |
+| Tenant | Auditoria | trilha com as tentativas negadas |
+| Plataforma | Tenants | criar (provisiona + migra + popula), bloquear, testar conexão, token de suporte |
+| Plataforma | Cobrança | régua de inadimplência, com `dryRun` antes de suspender |
+| Plataforma | Avisos | publica no painel dos clientes, global ou por tenant |
+| Plataforma | Operadores | separação de poderes entre as roles do plano de controle |
+
+Compare dois logins lado a lado: entre como `carla@acme.com` e como
+`diego@acme.com`. Mesma empresa, mesma tela de financeiro — só que o Diego não
+tem os botões de baixa e exclusão, porque a role dele nega as duas ações.
+
 ## Em construção
 
-- Front-end Angular + Fundamental NGX (painel do tenant e painel da plataforma)
 - Filtro de escopo empurrado para o SQL nas listagens grandes (hoje a
   visibilidade é decidida linha a linha após a consulta)
 - Convite de usuário por e-mail em vez de senha definida na criação
+- Edição de roles pela UI (a API já suporta; a tela hoje é somente leitura)

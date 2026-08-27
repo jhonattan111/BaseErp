@@ -1,0 +1,13 @@
+{
+  "/api": {
+    "target": "http://localhost:3333",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
+  },
+  "/docs": {
+    "target": "http://localhost:3333",
+    "secure": false,
+    "changeOrigin": false
+  }
+}

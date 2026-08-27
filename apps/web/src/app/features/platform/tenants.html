@@ -1,0 +1,132 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Tenants</h1>
+      <p class="page__lead">
+        Cada tenant tem o proprio banco. Criar um aqui provisiona a fonte de dados, aplica as migrations e
+        cria o primeiro administrador &mdash; em uma chamada.
+      </p>
+    </div>
+    <button *appCan="'platform.tenants.create'" fd-button fdType="emphasized" glyph="add"
+            (click)="creating.set(!creating())">
+      Novo tenant
+    </button>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+  @if (notice()) {
+    <fd-message-strip type="success" [dismissible]="true">{{ notice() }}</fd-message-strip>
+  }
+
+  @if (creating()) {
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Novo tenant</h2>
+      <div class="form-grid">
+        <div fd-form-item>
+          <label fd-form-label>Slug (subdominio)</label>
+          <input fd-form-control placeholder="acme-industrias" [ngModel]="draft().slug"
+                 (ngModelChange)="patch({ slug: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Nome</label>
+          <input fd-form-control [ngModel]="draft().name" (ngModelChange)="patch({ name: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Plano</label>
+          <fd-select [value]="draft().plan" (valueChange)="patch({ plan: $event })">
+            <li fd-option value="starter">Starter</li>
+            <li fd-option value="business">Business</li>
+            <li fd-option value="enterprise">Enterprise</li>
+          </fd-select>
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Banco</label>
+          <fd-select [value]="draft().driver" (valueChange)="patch({ driver: $event })">
+            @for (driver of drivers(); track driver.name) {
+              <li fd-option [value]="driver.name" [disabled]="!driver.available">
+                {{ driver.displayName }}{{ driver.available ? '' : ' (driver nao instalado)' }}
+              </li>
+            }
+          </fd-select>
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Admin - nome</label>
+          <input fd-form-control [ngModel]="draft().adminName" (ngModelChange)="patch({ adminName: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Admin - e-mail</label>
+          <input fd-form-control type="email" [ngModel]="draft().adminEmail"
+                 (ngModelChange)="patch({ adminEmail: $event })" />
+        </div>
+        <div fd-form-item>
+          <label fd-form-label>Admin - senha</label>
+          <input fd-form-control type="password" [ngModel]="draft().adminPassword"
+                 (ngModelChange)="patch({ adminPassword: $event })" />
+        </div>
+      </div>
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button fd-button fdType="emphasized" (click)="create()">Provisionar</button>
+        <button fd-button fdType="transparent" (click)="creating.set(false)">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  <div class="toolbar">
+    <button fd-button [fdType]="statusFilter() === '' ? 'emphasized' : 'transparent'" (click)="filter('')">Todos</button>
+    <button fd-button [fdType]="statusFilter() === 'active' ? 'emphasized' : 'transparent'" (click)="filter('active')">
+      Ativos
+    </button>
+    <button fd-button [fdType]="statusFilter() === 'trial' ? 'emphasized' : 'transparent'" (click)="filter('trial')">
+      Em avaliacao
+    </button>
+    <button fd-button [fdType]="statusFilter() === 'suspended' ? 'emphasized' : 'transparent'"
+            (click)="filter('suspended')">
+      Suspensos
+    </button>
+    <span class="spacer"></span>
+    <span class="muted">
+      {{ data()?.liveConnections?.length ?? 0 }} conexao(oes) de banco viva(s) no processo
+    </span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Tenant</th>
+          <th>Endereco</th>
+          <th>Plano</th>
+          <th>Situacao</th>
+          <th>Faturas vencidas</th>
+          <th>Criado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tenant of data()?.tenants ?? []; track tenant.id) {
+          <tr>
+            <td>{{ tenant.name }}</td>
+            <td class="muted"><code>{{ tenant.host }}</code></td>
+            <td>{{ tenant.plan }}</td>
+            <td>
+              <span class="chip" [class.chip--deny]="tenant.status === 'suspended' || tenant.status === 'canceled'"
+                    [class.chip--allow]="tenant.status === 'active'">
+                {{ statusLabel(tenant.status) }}
+              </span>
+              @if (tenant.blockedReason) {
+                <div class="muted" style="font-size: 0.75rem">{{ tenant.blockedReason }}</div>
+              }
+            </td>
+            <td class="num">{{ tenant.overdueInvoices }}</td>
+            <td class="muted">{{ date(tenant.createdAt) }}</td>
+            <td><a fd-button fdType="transparent" [routerLink]="['/tenants', tenant.id]">Abrir</a></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">{{ loading() ? 'Carregando...' : 'Nenhum tenant.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

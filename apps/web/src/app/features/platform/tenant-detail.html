@@ -1,0 +1,178 @@
+<div class="page">
+  @if (detail(); as data) {
+    <div class="page__head">
+      <div>
+        <a fd-button fdType="transparent" glyph="nav-back" routerLink="/tenants">Tenants</a>
+        <h1 fd-title [headerSize]="3" style="margin-block-start: 0.5rem">{{ data.tenant.name }}</h1>
+        <p class="page__lead">
+          <code>{{ data.tenant.host }}</code> &middot; plano {{ data.tenant.plan }} &middot;
+          <span class="chip" [class.chip--allow]="data.tenant.status === 'active'"
+                [class.chip--deny]="data.tenant.status === 'suspended'">
+            {{ statusLabel(data.tenant.status) }}
+          </span>
+        </p>
+      </div>
+    </div>
+
+    @if (error()) {
+      <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+    }
+    @if (notice()) {
+      <fd-message-strip type="success" [dismissible]="true">{{ notice() }}</fd-message-strip>
+    }
+    @if (data.tenant.blockedReason) {
+      <fd-message-strip type="warning" [dismissible]="false">
+        Bloqueado: {{ data.tenant.blockedReason }}
+      </fd-message-strip>
+    }
+
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Fonte de dados</h2>
+      @if (data.dataSource; as source) {
+        <div class="cards" style="margin-block-start: 0.75rem">
+          <div>
+            <div class="kpi__label">Driver</div>
+            <div style="font-weight: 600">{{ source.driver }}</div>
+          </div>
+          <div>
+            <div class="kpi__label">Ultima verificacao</div>
+            <div style="font-weight: 600">
+              @if (source.lastCheckAt) {
+                <span class="chip" [class.chip--allow]="source.lastCheckStatus === 'ok'"
+                      [class.chip--deny]="source.lastCheckStatus === 'error'">
+                  {{ source.lastCheckStatus }}
+                </span>
+                <span class="muted">{{ dateTime(source.lastCheckAt) }}</span>
+              } @else {
+                <span class="muted">nunca verificada</span>
+              }
+            </div>
+          </div>
+          <div>
+            <div class="kpi__label">Configuracao (segredos mascarados)</div>
+            <code>{{ source.config | json }}</code>
+          </div>
+        </div>
+        @if (source.lastCheckError) {
+          <p class="muted" style="margin-block-start: 0.5rem">{{ source.lastCheckError }}</p>
+        }
+      } @else {
+        <p class="muted">Sem fonte de dados primaria.</p>
+      }
+
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button *appCan="'platform.tenants.test-datasource'" fd-button glyph="connected" (click)="testConnection()">
+          Testar conexao
+        </button>
+        <button *appCan="'platform.tenants.migrate'" fd-button fdType="transparent" glyph="synchronize"
+                (click)="migrate()">
+          Aplicar migrations
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Acesso</h2>
+      <p class="page__lead">
+        O bloqueio nao depende de login: a resolucao do subdominio acontece antes da autenticacao, entao um
+        tenant suspenso responde 423 para qualquer rota.
+      </p>
+      <div class="form-grid">
+        <div fd-form-item style="grid-column: span 2">
+          <label fd-form-label>Motivo do bloqueio (exibido ao cliente)</label>
+          <input fd-form-control [ngModel]="blockReason()" (ngModelChange)="blockReason.set($event)" />
+        </div>
+      </div>
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button *appCan="'platform.tenants.block'" fd-button fdType="negative" glyph="locked" (click)="block()">
+          Bloquear
+        </button>
+        <button *appCan="'platform.tenants.unblock'" fd-button glyph="unlocked" (click)="unblock()">
+          Liberar
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Acesso de suporte</h2>
+      <p class="page__lead">
+        Emite um token efemero e somente leitura para entrar no tenant sem existir como usuario dele. Cada
+        emissao exige motivo e fica registrada no historico abaixo.
+      </p>
+      <div class="form-grid">
+        <div fd-form-item style="grid-column: span 2">
+          <label fd-form-label>Motivo</label>
+          <input fd-form-control placeholder="chamado 4711" [ngModel]="supportReason()"
+                 (ngModelChange)="supportReason.set($event)" />
+        </div>
+      </div>
+      <div class="toolbar" style="margin-block-start: 0.75rem">
+        <button *appCan="'platform.tenants.support'" fd-button glyph="key" (click)="issueSupportToken()">
+          Emitir token
+        </button>
+      </div>
+      @if (supportToken(); as token) {
+        <fd-message-strip type="information" [dismissible]="false" style="margin-block-start: 0.75rem">
+          Token valido por {{ token.expiresInSeconds / 60 }} minutos em <strong>{{ token.host }}</strong>.
+          Somente leitura.
+        </fd-message-strip>
+      }
+    </section>
+
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Faturas</h2>
+      <div class="table-wrap" style="margin-block-start: 0.75rem">
+        <table class="grid">
+          <thead>
+            <tr><th>Referencia</th><th class="num">Valor</th><th>Vencimento</th><th>Situacao</th></tr>
+          </thead>
+          <tbody>
+            @for (invoice of data.invoices; track invoice.id) {
+              <tr>
+                <td>{{ invoice.reference }}</td>
+                <td class="num">{{ money(invoice.amount) }}</td>
+                <td class="muted">{{ date(invoice.dueDate) }}</td>
+                <td>
+                  <span class="chip" [class.chip--allow]="invoice.status === 'paid'"
+                        [class.chip--deny]="invoice.status === 'overdue'">
+                    {{ statusLabel(invoice.status) }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">Nenhuma fatura.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Historico</h2>
+      <p class="page__lead">
+        Trilha da plataforma, no banco de controle. O que o cliente faz fica no banco dele, separado.
+      </p>
+      <div class="table-wrap" style="margin-block-start: 0.75rem">
+        <table class="grid">
+          <thead>
+            <tr><th>Quando</th><th>Tipo</th><th>Operador</th><th>Resumo</th></tr>
+          </thead>
+          <tbody>
+            @for (event of data.events; track event.id) {
+              <tr>
+                <td class="muted">{{ dateTime(event.createdAt) }}</td>
+                <td><code>{{ event.type }}</code></td>
+                <td class="muted">{{ event.actorEmail ?? '-' }}</td>
+                <td>{{ event.summary }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">Nenhum evento.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <p class="empty">{{ loading() ? 'Carregando...' : (error() ?? 'Tenant nao encontrado.') }}</p>
+  }
+</div>

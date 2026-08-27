@@ -1,0 +1,128 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Ola, {{ store.user()?.name }}</h1>
+      <p class="page__lead">
+        Voce entrou no tenant <strong>{{ store.tenantSlug }}</strong> com alcance
+        <strong>{{ store.me()?.highestLevelLabel }}</strong>. Tudo nesta tela ja passou pelo motor de
+        permissoes &mdash; o que voce nao alcanca simplesmente nao aparece.
+      </p>
+    </div>
+  </div>
+
+  @if (store.companies().length === 0) {
+    <fd-message-strip type="warning" [dismissible]="false">
+      Nenhuma empresa esta no alcance das suas concessoes. Peca a um administrador para conceder acesso.
+    </fd-message-strip>
+  }
+
+  <section class="cards">
+    <div class="card">
+      <div class="kpi__label">Empresas que voce alcanca</div>
+      <div class="kpi__value">{{ store.companies().length }}</div>
+      <div class="kpi__hint">de todas as empresas do tenant</div>
+    </div>
+
+    <div class="card">
+      <div class="kpi__label">Permissoes efetivas</div>
+      <div class="kpi__value">{{ store.permissions().size }}</div>
+      <div class="kpi__hint">na empresa selecionada no topo</div>
+    </div>
+
+    <div class="card">
+      <div class="kpi__label">Concessoes recebidas</div>
+      <div class="kpi__value">{{ store.me()?.grants?.length ?? 0 }}</div>
+      <div class="kpi__hint">role + nivel + escopo</div>
+    </div>
+
+    @if (finance(); as data) {
+      <div class="card">
+        <div class="kpi__label">Saldo em aberto</div>
+        <div class="kpi__value">{{ money(data.totals.balance) }}</div>
+        <div class="kpi__hint">
+          {{ money(data.totals.openReceivable) }} a receber &middot; {{ money(data.totals.openPayable) }} a pagar
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2 fd-title [headerSize]="5">Suas concessoes</h2>
+    <p class="page__lead">
+      Cada linha e um par role + escopo. E a soma delas que define o que voce enxerga.
+    </p>
+    <div class="table-wrap" style="margin-block-start: 0.75rem">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Alcance</th>
+            <th>Escopo</th>
+            <th>Permissoes da role</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (grant of store.me()?.grants ?? []; track grant.id) {
+            <tr>
+              <td>{{ grant.role }}</td>
+              <td><span class="chip chip--info">{{ grant.levelLabel }}</span></td>
+              <td class="muted">{{ grant.scopeId ? 'escopo especifico' : 'todo o tenant' }}</td>
+              <td>
+                @for (permission of grant.permissions; track permission) {
+                  <span class="chip" [class.chip--deny]="permission.startsWith('!')">{{ permission }}</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">Nenhuma concessao.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (balances().length > 1) {
+    <section class="card">
+      <h2 fd-title [headerSize]="5">Consolidado por empresa</h2>
+      <p class="page__lead">
+        Uma consulta so, com join e agregacao, filtrada empresa a empresa pelo mesmo motor de permissoes.
+      </p>
+      <div class="table-wrap" style="margin-block-start: 0.75rem">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Conta</th>
+              <th>Empresa</th>
+              <th class="num">A receber</th>
+              <th class="num">A pagar</th>
+              <th class="num">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of balances(); track row.companyId) {
+              <tr>
+                <td class="muted">{{ row.accountName }}</td>
+                <td>{{ row.companyName }}</td>
+                <td class="num">{{ money(row.openReceivable) }}</td>
+                <td class="num">{{ money(row.openPayable) }}</td>
+                <td class="num">
+                  <span class="chip" [class.chip--allow]="row.balance >= 0" [class.chip--deny]="row.balance < 0">
+                    {{ money(row.balance) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <section class="toolbar">
+    <button *appCan="'finance.view'" fd-button fdType="emphasized" glyph="money-bills" routerLink="/financeiro">
+      Financeiro
+    </button>
+    <button *appCan="['access.users.view']" fd-button glyph="employee" routerLink="/usuarios">Usuarios</button>
+    <button fd-button glyph="permission" routerLink="/acessos">Entender meus acessos</button>
+  </section>
+</div>

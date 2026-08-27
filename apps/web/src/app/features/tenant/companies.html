@@ -1,0 +1,69 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Organizacao</h1>
+      <p class="page__lead">
+        A hierarquia do tenant e conta &rarr; empresa. Cada linha aqui passou pelo motor de permissoes: o que
+        aparece e exatamente o que voce alcanca.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+
+  <section class="cards">
+    @for (account of accounts(); track account.id) {
+      <div class="card">
+        <div class="kpi__label">Conta</div>
+        <div style="font-size: 1.125rem; font-weight: 600">{{ account.name }}</div>
+        <div class="kpi__hint">{{ account.legalName ?? account.document ?? '' }}</div>
+        <div class="kpi__hint" style="margin-block-start: 0.5rem">
+          {{ account.companyCount ?? 0 }} empresa(s) &middot; {{ statusLabel(account.status) }}
+        </div>
+      </div>
+    } @empty {
+      <div class="card muted">Nenhuma conta no seu alcance.</div>
+    }
+  </section>
+
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Conta</th>
+          <th>Empresa</th>
+          <th>CNPJ</th>
+          <th>Cidade</th>
+          <th>Situacao</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (company of companies(); track company.id) {
+          <tr>
+            <td class="muted">{{ company.accountName }}</td>
+            <td>{{ company.name }}</td>
+            <td class="muted">{{ company.document ?? '-' }}</td>
+            <td class="muted">{{ company.city ? company.city + '/' + company.state : '-' }}</td>
+            <td><span class="chip">{{ statusLabel(company.status) }}</span></td>
+            <td>
+              @if (store.companyId() === company.id) {
+                <span class="chip chip--allow">em contexto</span>
+              } @else {
+                <button fd-button fdType="transparent" (click)="select(company)">Trabalhar nesta</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">
+              {{ loading() ? 'Carregando...' : 'Nenhuma empresa no seu alcance.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

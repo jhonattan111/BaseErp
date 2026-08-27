@@ -1,0 +1,94 @@
+<fd-shellbar>
+  <fd-shellbar-branding>
+    <span class="shell__mark">B</span>
+    <fd-shellbar-title>BaseERP</fd-shellbar-title>
+    <fd-shellbar-subtitle>{{ tenant()?.name }}</fd-shellbar-subtitle>
+  </fd-shellbar-branding>
+
+  <fd-shellbar-context-area>
+    @if (companies().length) {
+      <div class="shell__context">
+        <span class="shell__context-label">Empresa</span>
+        @if (canSwitchCompany()) {
+          <fd-select
+            [value]="company()?.id ?? null"
+            (valueChange)="onCompanyChange($event)"
+            [disabled]="switching()"
+            placeholder="Selecione"
+          >
+            @for (item of companies(); track item.id) {
+              <li fd-option [value]="item.id">{{ item.name }}</li>
+            }
+          </fd-select>
+        } @else {
+          <strong>{{ company()?.name }}</strong>
+        }
+        @if (company(); as selected) {
+          <span class="shell__reach" [title]="'Voce alcanca esta empresa pela role ' + selected.reachedBy.role">
+            via {{ selected.reachedBy.levelLabel }} &middot; {{ selected.reachedBy.role }}
+          </span>
+        }
+      </div>
+    }
+  </fd-shellbar-context-area>
+
+  <fd-shellbar-actions>
+    <div class="shell__user">
+      <fd-avatar [label]="initials()" size="s" [circle]="true" [colorAccent]="6"></fd-avatar>
+      <div class="shell__user-text">
+        <span class="shell__user-name">{{ user()?.name }}</span>
+        <span class="shell__user-level">Nivel {{ level() }}</span>
+      </div>
+      <button fd-button fdType="transparent" glyph="log" title="Sair" (click)="logout()"></button>
+    </div>
+  </fd-shellbar-actions>
+</fd-shellbar>
+
+<div class="shell__body">
+  <fd-side-nav class="shell__nav">
+    <div fd-side-nav-main>
+      <ul fd-nested-list>
+        @for (item of nav(); track item.path) {
+          <li fd-nested-list-item>
+            <a
+              fd-nested-list-link
+              [routerLink]="item.path"
+              routerLinkActive
+              #active="routerLinkActive"
+              [selected]="active.isActive"
+            >
+              <span fd-nested-list-icon [glyph]="item.glyph"></span>
+              <span fd-nested-list-title>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </fd-side-nav>
+
+  <main class="shell__main">
+    @if (notices(); as notice) {
+      @if (notice.billingWarning; as warning) {
+        <fd-message-strip type="warning" [dismissible]="false" class="shell__notice">
+          <strong>{{ warning.title }}</strong> &middot; {{ warning.body }}
+        </fd-message-strip>
+      }
+      @for (announcement of notice.announcements; track announcement.id) {
+        <fd-message-strip
+          class="shell__notice"
+          [type]="announcement.severity === 'critical' ? 'error' : announcement.severity === 'warning' ? 'warning' : 'information'"
+          [dismissible]="announcement.dismissible"
+        >
+          <strong>{{ announcement.title }}</strong> &middot; {{ announcement.body }}
+        </fd-message-strip>
+      }
+      @if (notice.tenant.status === 'trial' && notice.tenant.trialEndsAt) {
+        <fd-message-strip type="information" [dismissible]="true" class="shell__notice">
+          Periodo de avaliacao ate {{ notice.tenant.trialEndsAt | date: 'dd/MM/yyyy' }}.
+        </fd-message-strip>
+      }
+    }
+
+    <router-outlet />
+  </main>
+</div>

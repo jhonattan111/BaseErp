@@ -77,6 +77,8 @@ export interface PermissionDescriptor {
   readonly description: string;
   /** Nivel minimo capaz de exercer a permissao (ex.: gestao de tenant nao existe no nivel empresa). */
   readonly minLevel: string;
+  /** Em qual plano a permissao existe: plataforma, tenant ou ambos. */
+  readonly plane: 'control' | 'tenant' | 'any';
   readonly method: string;
   readonly path: string;
 }

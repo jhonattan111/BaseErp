@@ -2,6 +2,8 @@ import type { DatabaseConnection } from '../core/db/types.js';
 import { repository } from '../core/model/repository.js';
 import { hashPassword } from '../core/security/crypto.js';
 import type { TenantManager } from '../core/tenancy/manager.js';
+import { repository as repo } from '../core/model/repository.js';
+import { tenantAnnouncements, tenantEvents, tenantInvoices } from './control/entities.js';
 import { createPlatformUser, seedPlatformRoles } from './control/bootstrap.js';
 import { bootstrapTenant, seedSystemRoles } from './tenant/bootstrap.js';
 import { accounts, companies, financeEntries, partners, userGrants, users } from './tenant/entities.js';
@@ -150,7 +152,53 @@ async function seedTenantScenario(db: DatabaseConnection, log: SeedLogger): Prom
   log(`  financeiro: ${inserted} lancamento(s)`);
 }
 
-export async function seedDemoTenants(manager: TenantManager, log: SeedLogger): Promise<void> {
+/**
+ * Historico e cobranca do plano de controle.
+ *
+ * Sem isso o painel da plataforma abre vazio e a regua de inadimplencia nao
+ * tem o que processar - justamente as duas coisas que valem a demonstracao.
+ */
+async function seedPlatformData(
+  control: DatabaseConnection,
+  tenantId: string,
+  slug: string,
+  log: SeedLogger,
+): Promise<void> {
+  const reference = (monthsAgo: number) => {
+    const when = new Date();
+    when.setMonth(when.getMonth() - monthsAgo);
+    return `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, '0')}`;
+  };
+
+  await repo(control, tenantInvoices).insertMany([
+    { tenant_id: tenantId, reference: reference(2), amount: 1290, status: 'paid', due_date: inDays(-60), paid_at: inDays(-58) },
+    { tenant_id: tenantId, reference: reference(1), amount: 1290, status: 'paid', due_date: inDays(-30), paid_at: inDays(-29) },
+    { tenant_id: tenantId, reference: reference(0), amount: 1290, status: 'open', due_date: inDays(6) },
+  ]);
+
+  await repo(control, tenantEvents).insertMany([
+    {
+      tenant_id: tenantId,
+      type: 'tenant.created',
+      actor_email: 'owner@baseerp.com',
+      summary: `Tenant "${slug}" provisionado com banco proprio e migrations aplicadas.`,
+    },
+    {
+      tenant_id: tenantId,
+      type: 'datasource.checked',
+      actor_email: 'suporte@baseerp.com',
+      summary: 'Conexao verificada com sucesso.',
+    },
+  ]);
+
+  log(`  plataforma: 3 fatura(s) e 2 evento(s) para "${slug}"`);
+}
+
+export async function seedDemoTenants(
+  control: DatabaseConnection,
+  manager: TenantManager,
+  log: SeedLogger,
+): Promise<void> {
   if (await manager.findBySlug('acme')) {
     log('  tenants de demonstracao ja existem');
     return;
@@ -164,6 +212,7 @@ export async function seedDemoTenants(manager: TenantManager, log: SeedLogger): 
     dataSource: { driver: 'sqlite', config: { file: './data/tenants/acme.db' } },
   });
   await seedTenantScenario(acme.connection, log);
+  await seedPlatformData(control, acme.tenant.id, acme.tenant.slug, log);
   log(`  tenant "${acme.tenant.slug}" pronto`);
 
   // Segundo tenant: prova que os dados nao se cruzam. E o exemplo do enunciado.
@@ -180,5 +229,29 @@ export async function seedDemoTenants(manager: TenantManager, log: SeedLogger): 
     account: { name: 'Yooo Comercio' },
     company: { name: 'Yooo Matriz' },
   });
+  await seedPlatformData(control, yooo.tenant.id, yooo.tenant.slug, log);
+
+  // Um aviso global e um especifico: os dois caminhos aparecem no painel do cliente.
+  await repo(control, tenantAnnouncements).insertMany([
+    {
+      tenant_id: null,
+      title: 'Manutencao programada',
+      body: 'Janela de manutencao no proximo domingo, das 2h as 4h.',
+      severity: 'info',
+      dismissible: true,
+      starts_at: inDays(-1),
+      ends_at: inDays(10),
+    },
+    {
+      tenant_id: yooo.tenant.id,
+      title: 'Periodo de avaliacao',
+      body: 'Sua avaliacao termina em breve. Fale com o comercial para continuar.',
+      severity: 'warning',
+      dismissible: true,
+      starts_at: inDays(-1),
+      ends_at: inDays(14),
+    },
+  ]);
+
   log(`  tenant "${yooo.tenant.slug}" pronto (admin: marcos@yooo.com)`);
 }

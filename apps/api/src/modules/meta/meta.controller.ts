@@ -42,7 +42,10 @@ export class MetaController {
       'Cada controller declara um recurso e cada metodo uma acao. A permissao e a juncao dos dois: `recurso.acao`.',
   })
   async permissions(ctx: ActionContext) {
-    const catalog = ctx.request.server.runtime.catalog;
+    // No subdominio de um tenant nao faz sentido oferecer permissoes que so
+    // existem no plano de controle - elas nunca poderiam ser concedidas la.
+    const all = ctx.request.server.runtime.catalog;
+    const catalog = ctx.request.plane === 'tenant' ? all.filter((entry) => entry.plane !== 'control') : all;
     const byResource = new Map<string, typeof catalog[number][]>();
     for (const entry of catalog) {
       const list = byResource.get(entry.resource) ?? [];
@@ -62,6 +65,7 @@ export class MetaController {
             path: a.path,
             description: a.description,
             minLevel: a.minLevel,
+            plane: a.plane,
           })),
         }))
         .sort((a, b) => a.resource.localeCompare(b.resource)),

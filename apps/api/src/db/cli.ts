@@ -46,7 +46,7 @@ async function seed(): Promise<void> {
   await seedControlPlane(control, log);
 
   log('populando tenants de demonstracao...');
-  await seedDemoTenants(tenants, log);
+  await seedDemoTenants(control, tenants, log);
 
   await tenants.close();
   await control.close();

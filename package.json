@@ -9,11 +9,20 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @baseerp/api",
-    "build": "npm run build --workspace @baseerp/api",
+    "dev:web": "ng serve",
+    "build": "npm run build --workspace @baseerp/api && ng build",
     "db:reset": "npm run db:reset --workspace @baseerp/api",
+    "db:migrate": "npm run db:migrate --workspace @baseerp/api",
+    "db:seed": "npm run db:seed --workspace @baseerp/api",
     "test": "npm run test --workspace @baseerp/api"
   },
   "engines": {
     "node": ">=22.5.0"
+  },
+  "devDependencies": {
+    "@angular/build": "22.1.6",
+    "@angular/cli": "22.1.6",
+    "@angular/compiler-cli": "22.1.0",
+    "typescript": "6.0.2"
   }
 }

@@ -1,0 +1,173 @@
+<div class="page">
+  <div class="page__head">
+    <div>
+      <h1 fd-title [headerSize]="3">Meus acessos</h1>
+      <p class="page__lead">
+        Uma permissao no BaseERP e sempre <code>recurso.acao</code>, e ela so vale dentro do alcance da
+        concessao que voce recebeu. Esta tela mostra as duas coisas juntas.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <fd-message-strip type="error" [dismissible]="true">{{ error() }}</fd-message-strip>
+  }
+
+  <section class="card">
+    <h2 fd-title [headerSize]="5">Por que posso (ou nao posso)?</h2>
+    <div class="form-grid">
+      <div fd-form-item>
+        <label fd-form-label>Permissao</label>
+        <fd-select [value]="permission()" (valueChange)="permission.set($event)">
+          @for (item of permissions(); track item) {
+            <li fd-option [value]="item">{{ item }}</li>
+          }
+        </fd-select>
+      </div>
+
+      @if (canInspectOthers()) {
+        <div fd-form-item>
+          <label fd-form-label>Usuario</label>
+          <fd-select [value]="userId()" (valueChange)="userId.set($event)">
+            <li fd-option value="">Eu mesmo</li>
+            @for (user of users(); track user.id) {
+              <li fd-option [value]="user.id">{{ user.name }}</li>
+            }
+          </fd-select>
+        </div>
+      }
+
+      <div fd-form-item>
+        <label fd-form-label>Empresa alvo</label>
+        <fd-select [value]="companyId()" (valueChange)="companyId.set($event)">
+          <li fd-option value="">Nenhuma (nivel tenant)</li>
+          @for (company of store.companies(); track company.id) {
+            <li fd-option [value]="company.id">{{ company.name }}</li>
+          }
+        </fd-select>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-block-start: 0.75rem">
+      <button fd-button fdType="emphasized" (click)="explain()" [disabled]="busy()">Avaliar</button>
+    </div>
+
+    @if (explanation(); as result) {
+      <div
+        class="verdict"
+        [class.verdict--allow]="result.decision.allowed"
+        [class.verdict--deny]="!result.decision.allowed"
+        style="margin-block-start: 1rem"
+      >
+        <div class="verdict__head">
+          <fd-icon [glyph]="result.decision.allowed ? 'accept' : 'decline'"></fd-icon>
+          <strong>{{ result.decision.allowed ? 'Permitido' : 'Negado' }}</strong>
+          <code>{{ result.decision.permission }}</code>
+        </div>
+
+        @if (result.decision.allowed && result.decision.via; as via) {
+          <p class="verdict__text">
+            Autorizado pela role <strong>{{ via.roleName }}</strong>, concedida no nivel
+            <strong>{{ via.level }}</strong>. O padrao que casou foi <code>{{ via.pattern }}</code>.
+          </p>
+        } @else {
+          <p class="verdict__text">{{ result.decision.message }}</p>
+        }
+      </div>
+
+      <h3 fd-title [headerSize]="6" style="margin-block-start: 1rem">Concessoes consideradas</h3>
+      <div class="table-wrap" style="margin-block-start: 0.5rem">
+        <table class="grid">
+          <thead>
+            <tr><th>Role</th><th>Alcance</th><th>Escopo</th><th>Padroes</th></tr>
+          </thead>
+          <tbody>
+            @for (grant of result.consideredGrants; track grant.id) {
+              <tr>
+                <td>{{ grant.role }}</td>
+                <td><span class="chip chip--info">{{ grant.levelLabel }}</span></td>
+                <td class="muted">{{ grant.scopeId ?? 'todo o tenant' }}</td>
+                <td>
+                  @for (pattern of grant.permissions; track pattern) {
+                    <span class="chip" [class.chip--deny]="pattern.startsWith('!')">{{ pattern }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2 fd-title [headerSize]="5">Onde cada permissao vale</h2>
+    <p class="page__lead">
+      A mesma permissao pode valer em uma empresa e nao valer na vizinha. Escolha um recurso:
+    </p>
+    <div class="toolbar" style="margin-block-start: 0.5rem">
+      @for (resource of catalog()?.resources ?? []; track resource.resource) {
+        <button fd-button fdType="transparent" (click)="loadMatrix(resource.resource)">
+          {{ resource.resource }}
+        </button>
+      }
+    </div>
+
+    @if (matrix(); as data) {
+      <div class="table-wrap" style="margin-block-start: 0.75rem">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Permissao</th>
+              @for (company of data.companies; track company.id) {
+                <th>{{ company.name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rows; track row.permission) {
+              <tr>
+                <td><code>{{ row.permission }}</code></td>
+                @for (company of data.companies; track company.id) {
+                  <td>
+                    <span
+                      class="chip"
+                      [class.chip--allow]="row.cells[company.id]"
+                      [class.chip--deny]="!row.cells[company.id]"
+                    >
+                      {{ row.cells[company.id] ? 'sim' : 'nao' }}
+                    </span>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2 fd-title [headerSize]="5">Como o catalogo e montado</h2>
+    <p class="page__lead">
+      Nenhuma permissao e cadastrada a mao. Cada controller da API declara um recurso, cada metodo declara
+      (ou herda do verbo HTTP) uma acao, e o catalogo e a juncao dos dois &mdash;
+      <strong>{{ catalog()?.total ?? 0 }}</strong> permissoes neste momento.
+    </p>
+    <div class="table-wrap" style="margin-block-start: 0.75rem">
+      <table class="grid">
+        <thead>
+          <tr><th>Padrao</th><th>Significado</th></tr>
+        </thead>
+        <tbody>
+          @for (wildcard of catalog()?.wildcards ?? []; track wildcard.pattern) {
+            <tr>
+              <td><code>{{ wildcard.pattern }}</code></td>
+              <td class="muted">{{ wildcard.meaning }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

@@ -30,6 +30,7 @@ export function buildPermissionCatalog(): PermissionDescriptor[] {
         action: action.resolvedAction,
         description: action.summary ?? `${action.method} ${joinPath(controller.prefix, action.path)}`,
         minLevel: action.minLevel ?? controller.minLevel ?? 'company',
+        plane: controller.plane,
         method: action.method,
         path: joinPath(controller.prefix, action.path),
       });
