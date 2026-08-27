@@ -30,12 +30,14 @@ export const SYSTEM_ROLES: SystemRoleTemplate[] = [
     description: 'Administra as empresas de uma conta e quem tem acesso a elas.',
     maxLevel: 'account',
     permissions: [
-      'org.*',
+      // Administra as empresas da conta, mas nao cria contas: isso e do tenant.
+      'org.companies.*',
+      'org.accounts.view',
       'access.users.*',
       'access.grants.*',
       'access.roles.*',
       'access.matrix',
-      'access.audit',
+      // Sem 'access.audit': a trilha do tenant inteiro e do administrador.
       'finance.*',
     ],
   },

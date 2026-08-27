@@ -19,7 +19,12 @@ import { findRole, listRoles } from './access.repository.js';
  * Curingas e negacoes sao aceitos; nomes inventados, nao.
  */
 export function assertKnownPermissions(ctx: AnyActionContext, patterns: readonly string[]): void {
-  const catalog = ctx.request.server.runtime.catalog.map((entry) => entry.permission);
+  // Uma role de tenant nao pode sequer citar permissoes do plano de controle:
+  // elas nunca seriam exerciveis aqui, e o erro fica mais claro assim do que
+  // esbarrando na guarda de delegacao mais adiante.
+  const catalog = ctx.request.server.runtime.catalog
+    .filter((entry) => entry.plane !== 'control')
+    .map((entry) => entry.permission);
   const known = new Set(catalog);
   const unknown: string[] = [];
 
@@ -78,7 +83,9 @@ export async function assertCanDelegate(
     );
   }
 
-  const catalog = ctx.request.server.runtime.catalog.map((entry) => entry.permission);
+  const catalog = ctx.request.server.runtime.catalog
+    .filter((entry) => entry.plane !== 'control')
+    .map((entry) => entry.permission);
   const missing: string[] = [];
 
   for (const pattern of input.permissions) {
